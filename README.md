@@ -1,5 +1,5 @@
 # AgriGest — MVP Web Funcional
-![CI](https://github.com/EduardoMagalhaes10/Projeto_Integrado4/actions/workflows/ci.yml/badge.svg).
+![CI](https://github.com/EduardoMagalhaes10/Projeto_Integrado4/actions/workflows/ci.yml/badge.svg)
 
 Sistema de Gestão de Feiras Agroecológicas. Projeto desenvolvido para a disciplina
 de Projeto Integrado III (ADS / CEAD UFCA) — Entregável Parcial 3 (EP3).
@@ -356,3 +356,257 @@ Se não for possível instalar o Node.js no seu computador, dá para rodar os te
 2. No terminal que abrir, confira `node -v`. O projeto precisa do Node 22.5 ou mais; se aparecer uma versão menor, rode `nvm install 22` e depois `nvm use 22`.
 3. Rode `cd backend`, depois `npm install`, `npm run check` e `npm test`.
 4. O esperado é a verificação sem erros e todos os testes passando.
+
+---
+
+## 12. API RESTful: documentação, testes e usos (EP2)
+
+O backend do AgriGest é uma **API RESTful** que troca dados em JSON pelo protocolo HTTP. Ela tem
+**22 rotas** organizadas em cinco recursos (autenticação, agricultores, produtos, vendas e dashboard),
+usa os métodos **GET, POST, PUT, PATCH e DELETE** e devolve códigos de status HTTP coerentes
+(200, 201, 204, 400, 401, 404 e 409).
+
+### 12.1. Documentação da API
+
+A documentação foi feita no padrão **OpenAPI 3.0** e é exibida de forma interativa pelo **Swagger UI**.
+Com a API rodando:
+
+| O quê | Endereço |
+|---|---|
+| Documentação interativa (Swagger UI) | http://localhost:3001/api/docs |
+| Especificação em JSON (importável no Postman ou Insomnia) | http://localhost:3001/api/docs.json |
+
+Cada rota documentada traz a descrição, os parâmetros, o corpo da requisição, exemplos de resposta
+e os erros possíveis. O código-fonte da especificação está em
+[`backend/src/docs/openapi.js`](backend/src/docs/openapi.js).
+
+### 12.2. Como executar a API localmente
+
+Os passos completos estão na seção [5.1](#51-backend-api). Em resumo (precisa de **Node.js 22.5 ou superior**):
+
+```bash
+cd backend
+npm install
+cp .env.example .env   # no Windows (PowerShell): copy .env.example .env
+npm run seed           # cria o banco e os dados de demonstração
+npm start              # API em http://localhost:3001
+```
+
+Depois, abra http://localhost:3001/api/docs no navegador.
+
+### 12.3. Rotas disponíveis
+
+Todas as rotas exigem o cabeçalho `Authorization: Bearer <token>`, exceto `/api/health` e `/api/auth/login`.
+
+| Método | Rota | O que faz | Sucesso |
+|---|---|---|---|
+| GET | `/api/health` | Verifica se a API está no ar | 200 |
+| POST | `/api/auth/login` | Faz login e devolve o token JWT | 200 |
+| GET | `/api/auth/me` | Dados do usuário autenticado | 200 |
+| GET | `/api/agricultores` | Lista agricultores (filtros `busca` e `status`) | 200 |
+| GET | `/api/agricultores/options` | Lista simplificada de agricultores ativos | 200 |
+| GET | `/api/agricultores/:id` | Busca um agricultor | 200 |
+| POST | `/api/agricultores` | Cadastra um agricultor | 201 |
+| PUT | `/api/agricultores/:id` | Atualiza os dados de um agricultor | 200 |
+| PATCH | `/api/agricultores/:id/status` | Ativa ou inativa o agricultor | 200 |
+| DELETE | `/api/agricultores/:id` | Exclui um agricultor sem produtos | 204 |
+| GET | `/api/produtos` | Lista produtos (filtro `busca`) | 200 |
+| GET | `/api/produtos/options` | Lista simplificada de produtos ativos | 200 |
+| GET | `/api/produtos/:id` | Busca um produto | 200 |
+| POST | `/api/produtos` | Cadastra um produto | 201 |
+| PUT | `/api/produtos/:id` | Atualiza os dados de um produto | 200 |
+| PATCH | `/api/produtos/:id/status` | Ativa ou desativa o produto | 200 |
+| DELETE | `/api/produtos/:id` | Exclui um produto sem vendas | 204 |
+| GET | `/api/vendas` | Lista vendas (filtros `busca` e `status`) | 200 |
+| GET | `/api/vendas/:id` | Busca uma venda | 200 |
+| POST | `/api/vendas` | Registra uma venda e baixa o estoque | 201 |
+| PATCH | `/api/vendas/:id/status` | Conclui, deixa pendente ou cancela uma venda | 200 |
+| GET | `/api/dashboard` | Indicadores gerais da feira | 200 |
+
+### 12.4. Como testar a API
+
+**Opção 1: pelo Swagger UI (a mais simples, funciona em qualquer sistema)**
+
+1. Abra http://localhost:3001/api/docs.
+2. Em `POST /api/auth/login`, clique em **Try it out**, mantenha o exemplo
+   (`admin@agrigest.com` / `agrigest123`) e clique em **Execute**.
+3. Copie o valor do campo `token` da resposta.
+4. Clique no botão **Authorize** (cadeado, no topo), cole o token e confirme.
+5. Agora é só abrir qualquer rota, clicar em **Try it out** e **Execute**.
+
+**Opção 2: pelo terminal, com `curl`** (Linux, macOS ou Git Bash no Windows)
+
+Os exemplos abaixo foram executados na API real, com os dados de demonstração do seed.
+
+*1. Login (POST)*
+
+```bash
+curl -X POST http://localhost:3001/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@agrigest.com","senha":"agrigest123"}'
+```
+
+Resposta (`200 OK`), com o token encurtado:
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "usuario": { "id": 1, "nome": "Administrador AgriGest", "email": "admin@agrigest.com", "papel": "admin" }
+}
+```
+
+Guarde o token numa variável para os próximos comandos:
+
+```bash
+TOKEN="cole_o_token_aqui"
+```
+
+*2. Listar agricultores com filtro (GET)*
+
+```bash
+curl "http://localhost:3001/api/agricultores?busca=Francisca" -H "Authorization: Bearer $TOKEN"
+```
+
+Resposta (`200 OK`):
+
+```json
+{
+  "total": 1,
+  "dados": [
+    {
+      "id": 1, "nome": "Francisca Rodrigues", "cpf": "007.355.444-55", "email": "francisca@email.com",
+      "telefone": "(88) 98879-5522", "cidade": "Itapipoca", "estado": "CE",
+      "ativo": true, "totalVendas": 37.5
+    }
+  ]
+}
+```
+
+*3. Cadastrar um agricultor (POST)*
+
+```bash
+curl -X POST http://localhost:3001/api/agricultores \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"nome":"Raimunda Sousa","cpf":"111.222.333-44","telefone":"(88) 99999-0000","cidade":"Itapipoca","estado":"CE"}'
+```
+
+Resposta (`201 Created`):
+
+```json
+{ "id": 5, "nome": "Raimunda Sousa", "cpf": "111.222.333-44", "telefone": "(88) 99999-0000",
+  "cidade": "Itapipoca", "estado": "CE", "ativo": true, "totalVendas": 0 }
+```
+
+Repetir o mesmo CPF devolve `409 Conflict`:
+
+```json
+{ "erro": "Já existe um agricultor cadastrado com este CPF." }
+```
+
+*4. Atualizar um agricultor (PUT)*: só os campos enviados mudam.
+
+```bash
+curl -X PUT http://localhost:3001/api/agricultores/5 \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"telefone":"(88) 98888-7777"}'
+```
+
+Resposta (`200 OK`): o agricultor completo, agora com `"telefone": "(88) 98888-7777"`.
+
+*5. Cadastrar um produto (POST)*
+
+```bash
+curl -X POST http://localhost:3001/api/produtos \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"nome":"Banana prata","categoria":"Frutas","tipoVenda":"kg","precoUnitario":6.5,"estoque":40,"agricultorId":5}'
+```
+
+Resposta (`201 Created`):
+
+```json
+{ "id": 5, "nome": "Banana prata", "categoria": "Frutas", "tipoVenda": "kg", "precoUnitario": 6.5,
+  "estoque": 40, "estoqueMinimo": 10, "ativo": true, "agricultorId": 5,
+  "agricultorNome": "Raimunda Sousa", "stockStatus": "ok" }
+```
+
+*6. Registrar uma venda (POST)*: o valor final é calculado e o estoque é baixado.
+
+```bash
+curl -X POST http://localhost:3001/api/vendas \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"produtoId":5,"quantidade":3,"clienteNome":"João Pereira","formaPagamento":"Pix"}'
+```
+
+Resposta (`201 Created`):
+
+```json
+{ "id": 5, "produtoId": 5, "produtoNome": "Banana prata", "quantidade": 3, "valorUnitario": 6.5,
+  "desconto": 0, "valorFinal": 19.5, "clienteNome": "João Pereira", "formaPagamento": "Pix", "status": "concluida" }
+```
+
+*7. Excluir (DELETE)*: a API protege o histórico.
+
+```bash
+curl -i -X DELETE http://localhost:3001/api/produtos/5 -H "Authorization: Bearer $TOKEN"
+```
+
+Como o produto já tem venda, a resposta é `409 Conflict`:
+
+```json
+{ "erro": "Não é possível excluir: o produto possui vendas registradas. Desative-o em vez de excluir." }
+```
+
+Um agricultor sem produtos, ao contrário, é excluído com sucesso: a resposta é `204 No Content`, sem corpo,
+e uma nova consulta a ele devolve `404 Not Found`.
+
+*8. Requisição sem token*
+
+```bash
+curl http://localhost:3001/api/produtos
+```
+
+Resposta (`401 Unauthorized`):
+
+```json
+{ "erro": "Token de autenticação ausente ou inválido." }
+```
+
+**Opção 3: testes automatizados.** O comando `npm test` (dentro de `backend/`) roda 30 testes que
+exercitam as rotas de login, listagem, criação, atualização, exclusão, regras de negócio e a própria documentação.
+Eles rodam sozinhos no GitHub Actions a cada `push` e `pull request` (veja a seção 11).
+
+### 12.5. Por que cada método HTTP foi usado
+
+- **GET**: só consulta dados, sem alterar nada. Pode ser repetido sem efeito colateral (listar e buscar por id).
+- **POST**: cria um recurso novo e devolve `201 Created` (agricultor, produto, venda) ou executa uma ação, como o login.
+- **PUT**: atualiza os dados de um registro existente. Os campos não enviados são mantidos.
+- **PATCH**: altera só uma parte do recurso. Usamos para a situação (ativo/inativo e o status da venda), porque
+  é uma mudança pequena e específica, diferente de editar o cadastro inteiro.
+- **DELETE**: remove um registro e devolve `204 No Content`. Só funciona quando não quebra o histórico: produto com
+  vendas e agricultor com produtos recebem `409 Conflict`, e a alternativa é desativar ou inativar. **Vendas não são
+  excluídas**: elas são canceladas por `PATCH`, o que devolve o estoque e preserva o registro financeiro.
+
+Códigos de erro usados: `400` (dados inválidos ou ausentes), `401` (sem token ou token inválido),
+`404` (registro ou rota inexistente) e `409` (conflito com uma regra de negócio, como CPF repetido).
+
+### 12.6. Possíveis usos da nossa API
+
+A API do AgriGest foi pensada para a realidade das feiras agroecológicas do interior do Ceará, mas ela
+resolve um problema comum a qualquer pequeno produtor: **saber o que tem em estoque, o que foi vendido e quanto
+entrou, sem depender de caderno ou de memória**. Alguns usos possíveis, de forma hipotética:
+
+- **Uma agricultora familiar em Itapipoca** poderia usar um aplicativo simples no celular, ligado à API, para
+  registrar cada venda na hora, com o estoque sendo baixado automaticamente. No fim da feira, ela veria quanto
+  vendeu e quais produtos estão acabando, em vez de refazer as contas à mão.
+- **Uma associação ou cooperativa de produtores** poderia reunir os agricultores num só sistema e usar o
+  `/api/dashboard` para acompanhar o faturamento do mês e os produtos com estoque baixo, apoiando a decisão
+  de quanto plantar para a próxima feira.
+- **Um restaurante, uma escola ou um programa de merenda** poderia consultar `GET /api/produtos` para saber
+  que alimentos locais estão disponíveis e em que quantidade, aproximando quem compra de quem produz.
+- **Outros sistemas** (um site da feira, um bot de WhatsApp para consultar preços, um painel da prefeitura)
+  poderiam se conectar à mesma API, sem precisar mexer no banco de dados, porque ela expõe os dados de forma
+  padronizada e documentada.
+
+O ganho para o pequeno produtor é concreto: menos desperdício, menos erro de conta e mais informação para
+negociar e planejar. Para quem está começando a programar, ela também serve como exemplo de uma API completa,
+documentada e testada, que outros estudantes podem usar como base.
