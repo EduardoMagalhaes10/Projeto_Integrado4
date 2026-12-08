@@ -140,4 +140,22 @@ function toggleStatus(req, res) {
   res.json(mapRow(atualizado));
 }
 
-module.exports = { list, options, getById, create, update, toggleStatus };
+function remove(req, res) {
+  const { id } = req.params;
+  const atual = db.prepare('SELECT id FROM produtos WHERE id = ?').get(id);
+  if (!atual) return res.status(404).json({ erro: 'Produto não encontrado.' });
+
+  // Regra de negócio: produto com vendas registradas não pode ser excluído,
+  // para não perder o histórico. Nesse caso, a alternativa é desativá-lo.
+  const vendas = db.prepare('SELECT COUNT(*) AS n FROM vendas WHERE produto_id = ?').get(id).n;
+  if (vendas > 0) {
+    return res.status(409).json({
+      erro: 'Não é possível excluir: o produto possui vendas registradas. Desative-o em vez de excluir.',
+    });
+  }
+
+  db.prepare('DELETE FROM produtos WHERE id = ?').run(id);
+  res.status(204).send();
+}
+
+module.exports = { list, options, getById, create, update, toggleStatus, remove };

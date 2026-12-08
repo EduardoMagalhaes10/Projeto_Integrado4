@@ -122,4 +122,22 @@ function toggleStatus(req, res) {
   res.json(mapRow(atualizado));
 }
 
-module.exports = { list, options, getById, create, update, toggleStatus };
+function remove(req, res) {
+  const { id } = req.params;
+  const atual = db.prepare('SELECT id FROM agricultores WHERE id = ?').get(id);
+  if (!atual) return res.status(404).json({ erro: 'Agricultor não encontrado.' });
+
+  // Regra de negócio: agricultor com produtos cadastrados não pode ser excluído.
+  // Nesse caso, a alternativa é inativá-lo.
+  const produtos = db.prepare('SELECT COUNT(*) AS n FROM produtos WHERE agricultor_id = ?').get(id).n;
+  if (produtos > 0) {
+    return res.status(409).json({
+      erro: 'Não é possível excluir: o agricultor possui produtos cadastrados. Inative-o em vez de excluir.',
+    });
+  }
+
+  db.prepare('DELETE FROM agricultores WHERE id = ?').run(id);
+  res.status(204).send();
+}
+
+module.exports = { list, options, getById, create, update, toggleStatus, remove };
