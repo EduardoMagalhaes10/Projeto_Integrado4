@@ -23,7 +23,9 @@ module.exports = {
       'e cole o token. Todas as rotas, exceto `/api/health` e `/api/auth/login`, exigem esse token.\n\n' +
       '**Usuário de demonstração (criado pelo seed):** `admin@agrigest.com` / `agrigest123`.',
   },
-  servers: [{ url: 'http://localhost:3001', description: 'Execução local' }],
+  // URL relativa: o Swagger UI chama a API no mesmo endereço em que a página foi aberta
+  // (funciona no computador, no GitHub Codespaces ou em qualquer servidor).
+  servers: [{ url: '/', description: 'Servidor atual (mesmo endereço desta página)' }],
   tags: [
     { name: 'Sistema', description: 'Verificação de disponibilidade da API.' },
     { name: 'Autenticação', description: 'Login e identificação do usuário (JWT).' },
