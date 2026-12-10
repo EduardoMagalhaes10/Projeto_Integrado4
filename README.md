@@ -591,22 +591,28 @@ Códigos de erro usados: `400` (dados inválidos ou ausentes), `401` (sem token 
 
 ### 12.6. Possíveis usos da nossa API
 
-A API do AgriGest foi pensada para a realidade das feiras agroecológicas do interior do Ceará, mas ela
-resolve um problema comum a qualquer pequeno produtor: **saber o que tem em estoque, o que foi vendido e quanto
-entrou, sem depender de caderno ou de memória**. Alguns usos possíveis, de forma hipotética:
+Quando a gente começou o AgriGest, a ideia era resolver um problema simples: quem vende em feira
+normalmente anota tudo no caderno, ou na memória. No fim do dia, ninguém sabe ao certo quanto vendeu,
+o que sobrou e o que está acabando. A API existe para organizar isso. Pensando em como ela poderia
+ser usada na vida real, imaginamos alguns cenários:
 
-- **Uma agricultora familiar em Itapipoca** poderia usar um aplicativo simples no celular, ligado à API, para
-  registrar cada venda na hora, com o estoque sendo baixado automaticamente. No fim da feira, ela veria quanto
-  vendeu e quais produtos estão acabando, em vez de refazer as contas à mão.
-- **Uma associação ou cooperativa de produtores** poderia reunir os agricultores num só sistema e usar o
-  `/api/dashboard` para acompanhar o faturamento do mês e os produtos com estoque baixo, apoiando a decisão
-  de quanto plantar para a próxima feira.
-- **Um restaurante, uma escola ou um programa de merenda** poderia consultar `GET /api/produtos` para saber
-  que alimentos locais estão disponíveis e em que quantidade, aproximando quem compra de quem produz.
-- **Outros sistemas** (um site da feira, um bot de WhatsApp para consultar preços, um painel da prefeitura)
-  poderiam se conectar à mesma API, sem precisar mexer no banco de dados, porque ela expõe os dados de forma
-  padronizada e documentada.
+- **Um agricultor numa feira do interior do Ceará.** Ele poderia usar um aplicativo simples no
+  celular, ligado à nossa API, para registrar cada venda na hora (`POST /api/vendas`). O estoque
+  desce sozinho, e no fim da feira ele vê o que vendeu e quais produtos estão com pouco estoque,
+  sem refazer conta nenhuma.
+- **Uma cooperativa de pequenos produtores.** Com os agricultores e produtos cadastrados num só
+  lugar, quem coordena poderia usar o `GET /api/dashboard` para ver o faturamento do mês e os
+  produtos com estoque baixo, e assim combinar o que cada um vai plantar para a próxima feira.
+- **Uma escola ou um restaurante da região.** Quem compra poderia consultar `GET /api/produtos` para
+  saber o que está disponível e a que preço, e fazer o pedido direto com quem produz, sem
+  intermediário.
+- **Outros sistemas.** Como a API é documentada e devolve JSON, um site da feira, um bot de WhatsApp
+  para consultar preços ou um painel da prefeitura poderiam se conectar a ela sem mexer no banco de
+  dados.
 
-O ganho para o pequeno produtor é concreto: menos desperdício, menos erro de conta e mais informação para
-negociar e planejar. Para quem está começando a programar, ela também serve como exemplo de uma API completa,
-documentada e testada, que outros estudantes podem usar como base.
+Para quem produz em pequena escala, o ganho seria menos desperdício, menos erro de conta e mais
+informação na hora de negociar e planejar. Também temos consciência dos limites: o AgriGest ainda é
+um protótipo, com um único usuário de demonstração e um banco SQLite. Para um uso real, faltariam,
+por exemplo, cadastro de vários usuários e um banco mais robusto. Mesmo assim, ele mostra que uma API
+bem organizada, documentada e testada já é um bom ponto de partida para levar a tecnologia a quem
+mais precisa dela.
