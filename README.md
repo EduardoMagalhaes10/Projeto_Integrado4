@@ -592,7 +592,7 @@ Códigos de erro usados: `400` (dados inválidos ou ausentes), `401` (sem token 
 ### 12.6. Possíveis usos da nossa API
 
 Quando a gente começou o AgriGest, a ideia era resolver um problema simples: quem vende em feira
-normalmente anota tudo no caderno, ou na memória. No fim do dia, ninguém sabe ao certo quanto vendeu,
+normalmente anota tudo no caderno, ou na memória. No fim do dia, ninguém sabe ao certo, quanto vendeu,
 o que sobrou e o que está acabando. A API existe para organizar isso. Pensando em como ela poderia
 ser usada na vida real, imaginamos alguns cenários:
 
